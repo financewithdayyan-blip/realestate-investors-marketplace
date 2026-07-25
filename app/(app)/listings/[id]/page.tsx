@@ -57,28 +57,8 @@ export default async function ListingDetailPage({
   const initialMinimumBid = minBidData != null ? Number(minBidData) : null;
 
   const l = listing as Listing;
-
-  const { data: compsData } = await supabase
-    .from('listings')
-    .select('*')
-    .eq('status', 'sold')
-    .eq('city', l.city)
-    .eq('state', l.state)
-    .neq('id', l.id)
-    .order('updated_at', { ascending: false })
-    .limit(4);
-  const comps = (compsData as Listing[] | null) ?? [];
-
-  const { data: nearbyData } = await supabase
-    .from('listings')
-    .select('*')
-    .eq('status', 'active')
-    .eq('city', l.city)
-    .eq('state', l.state)
-    .neq('id', l.id)
-    .order('created_at', { ascending: false })
-    .limit(4);
-  const nearbyListings = (nearbyData as Listing[] | null) ?? [];
+  const comps = l.comps ?? [];
+  const nearbyListings = l.nearby_listings ?? [];
 
   const referencePrice = isAdmin ? Number(l.price) : highestBid;
   const grossMargin = l.arv && referencePrice != null ? Number(l.arv) - referencePrice : null;

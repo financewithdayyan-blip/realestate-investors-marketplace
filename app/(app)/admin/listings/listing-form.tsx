@@ -7,11 +7,13 @@ import { getPhotoUrl } from '@/lib/supabase/storage';
 import {
   DEAL_TYPE_LABELS,
   PROPERTY_TYPE_LABELS,
+  type ComparableProperty,
   type DealType,
   type Listing,
   type ListingStatus,
   type PropertyType,
 } from '@/lib/types';
+import ComparablePropertyEditor from './comparable-property-editor';
 
 const ALL_DEAL_TYPES: DealType[] = ['cash', 'subject_to', 'seller_finance', 'novation'];
 const ALL_STATUSES: ListingStatus[] = ['active', 'pending', 'sold', 'archived'];
@@ -56,6 +58,8 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
   const [occupancy, setOccupancy] = useState(listing?.occupancy ?? '');
   const [existingPhotos, setExistingPhotos] = useState<string[]>(listing?.photos ?? []);
   const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [comps, setComps] = useState<ComparableProperty[]>(listing?.comps ?? []);
+  const [nearbyListings, setNearbyListings] = useState<ComparableProperty[]>(listing?.nearby_listings ?? []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,6 +69,23 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
 
   function removeExistingPhoto(path: string) {
     setExistingPhotos((prev) => prev.filter((p) => p !== path));
+  }
+
+  // Skips re-geocoding entries that already have coordinates from a previous
+  // save — the editor clears lat/lng whenever address/city/state changes, so
+  // "already has coordinates" reliably means "location hasn't changed."
+  // Sequential, not Promise.all: Nominatim's usage policy caps this at 1
+  // request/second, same reason the subject-property geocode doesn't batch.
+  async function geocodeIfNeeded(item: ComparableProperty): Promise<ComparableProperty> {
+    if (!item.address || !item.city || !item.state) return item;
+    if (item.latitude != null && item.longitude != null) return item;
+    try {
+      const geoRes = await fetch(`/api/geocode?q=${encodeURIComponent(`${item.address}, ${item.city}, ${item.state}`)}`);
+      const geo = await geoRes.json();
+      return { ...item, latitude: geo.lat ?? null, longitude: geo.lon ?? null };
+    } catch {
+      return item;
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -86,6 +107,11 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
     } catch {
       // Non-fatal — the listing still saves, it just won't show a map pin.
     }
+
+    const geocodedComps: ComparableProperty[] = [];
+    for (const item of comps) geocodedComps.push(await geocodeIfNeeded(item));
+    const geocodedNearby: ComparableProperty[] = [];
+    for (const item of nearbyListings) geocodedNearby.push(await geocodeIfNeeded(item));
 
     const payload = {
       address_line: addressLine,
@@ -116,6 +142,8 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
       foundation_type: foundationType || null,
       foundation_condition: foundationCondition || null,
       occupancy: occupancy || null,
+      comps: geocodedComps,
+      nearby_listings: geocodedNearby,
     };
 
     try {
@@ -460,6 +488,20 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
           className="mt-2 text-sm"
         />
       </div>
+
+      <ComparablePropertyEditor
+        title="Comparable Sales (MLS)"
+        hint="Recently sold properties nearby, pulled from the MLS — shown on the listing page as comps."
+        items={comps}
+        onChange={setComps}
+      />
+
+      <ComparablePropertyEditor
+        title="Current Listings Nearby (MLS)"
+        hint="Other active MLS listings nearby, for context alongside this deal."
+        items={nearbyListings}
+        onChange={setNearbyListings}
+      />
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 

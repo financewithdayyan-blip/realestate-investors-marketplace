@@ -27,6 +27,19 @@ export type Profile = {
   bio: string | null;
 };
 
+export type ComparableProperty = {
+  address: string;
+  city: string;
+  state: string;
+  price: number;
+  sqft: number | null;
+  beds: number | null;
+  baths: number | null;
+  photo_url: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
 export type Listing = {
   id: string;
   address_line: string;
@@ -62,6 +75,8 @@ export type Listing = {
   delist_at: string | null;
   property_type: PropertyType | null;
   view_count: number;
+  comps: ComparableProperty[];
+  nearby_listings: ComparableProperty[];
 };
 
 export type Offer = {

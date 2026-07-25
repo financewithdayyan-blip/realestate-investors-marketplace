@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { LngLatBounds, MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { Listing } from '@/lib/types';
+import type { ComparableProperty } from '@/lib/types';
 import { fuzzedLngLat } from '../geo';
 import { loadVividStyle } from '../map-style';
 
 setWorkerUrl('/maplibre-gl/maplibre-gl-worker.mjs');
 
-type Point = { id: string; lng: number; lat: number; price: number; kind: 'subject' | 'comp' | 'listing' };
+type Point = { key: string; lng: number; lat: number; price: number; kind: 'subject' | 'comp' | 'listing' };
 
 const MARKER_STYLES: Record<Point['kind'], string> = {
   subject: 'bg-blue-600',
@@ -24,29 +24,30 @@ export default function CompsMap({
   isAdmin,
 }: {
   subject: { id: string; lat: number | null; lng: number | null; price: number };
-  comps: Listing[];
-  currentListings: Listing[];
+  comps: ComparableProperty[];
+  currentListings: ComparableProperty[];
   isAdmin: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
+  // The subject property's exact location is hidden from investors until
+  // they've bid (fuzzed) — comps/nearby listings are already-public MLS
+  // records of other properties, so they're always shown at their real spot.
   const points: Point[] = [];
   if (subject.lat != null && subject.lng != null) {
     const [lng, lat] = isAdmin ? [subject.lng, subject.lat] : fuzzedLngLat(subject.id, subject.lat, subject.lng);
-    points.push({ id: subject.id, lng, lat, price: subject.price, kind: 'subject' });
+    points.push({ key: 'subject', lng, lat, price: subject.price, kind: 'subject' });
   }
-  for (const c of comps) {
-    if (c.latitude == null || c.longitude == null) continue;
-    const [lng, lat] = isAdmin ? [c.longitude, c.latitude] : fuzzedLngLat(c.id, c.latitude, c.longitude);
-    points.push({ id: c.id, lng, lat, price: Number(c.price), kind: 'comp' });
-  }
-  for (const l of currentListings) {
-    if (l.latitude == null || l.longitude == null) continue;
-    const [lng, lat] = isAdmin ? [l.longitude, l.latitude] : fuzzedLngLat(l.id, l.latitude, l.longitude);
-    points.push({ id: l.id, lng, lat, price: Number(l.price), kind: 'listing' });
-  }
+  comps.forEach((c, i) => {
+    if (c.latitude == null || c.longitude == null) return;
+    points.push({ key: `comp-${i}`, lng: c.longitude, lat: c.latitude, price: Number(c.price), kind: 'comp' });
+  });
+  currentListings.forEach((l, i) => {
+    if (l.latitude == null || l.longitude == null) return;
+    points.push({ key: `listing-${i}`, lng: l.longitude, lat: l.latitude, price: Number(l.price), kind: 'listing' });
+  });
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current || points.length === 0) return;

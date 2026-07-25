@@ -45,11 +45,7 @@ export default async function AppLayout({
               <nav className="flex items-center gap-6 text-sm font-medium text-slate-300">
                 <Link href="/listings" className="transition hover:text-white">Listings</Link>
                 {profile.role === 'admin' && (
-                  <>
-                    <Link href="/admin" className="transition hover:text-white">Dashboard</Link>
-                    <Link href="/admin/listings" className="transition hover:text-white">Manage Listings</Link>
-                    <Link href="/admin/offers" className="transition hover:text-white">Offers</Link>
-                  </>
+                  <Link href="/admin" className="transition hover:text-white">Admin Panel</Link>
                 )}
                 <UserMenu fullName={profile.full_name} avatarUrl={profile.avatar_url} />
               </nav>

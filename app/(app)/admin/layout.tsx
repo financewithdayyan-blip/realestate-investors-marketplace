@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/supabase/dal';
+import AdminSidebar from './admin-sidebar';
 
 export default async function AdminLayout({
   children,
@@ -9,5 +10,10 @@ export default async function AdminLayout({
   // exists, this confirms the session belongs to an admin.
   await requireAdmin();
 
-  return <>{children}</>;
+  return (
+    <div className="lg:flex lg:items-start lg:gap-8">
+      <AdminSidebar />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }
