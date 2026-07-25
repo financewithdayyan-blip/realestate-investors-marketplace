@@ -107,6 +107,16 @@
 @media (min-width:900px){ .marketing-page .menu-btn{display:none;} }
 .marketing-page #mobileNav a{color:#d7e0ef;}
 
+/* ---------- LAUNCH BANNER ---------- */
+.marketing-page .launch-banner{background:var(--amber-500); color:#241400;}
+.marketing-page .launch-banner-inner{
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:8px 10px; max-width:1180px; margin:0 auto; padding:9px 24px;
+  font-size:13.5px; font-weight:600; text-align:center;
+}
+.marketing-page .launch-banner-countdown{font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:.02em;}
+.marketing-page .launch-banner-cta{color:#241400; font-weight:700; text-decoration:underline; text-underline-offset:2px;}
+
 /* ---------- HERO ---------- */
 .marketing-page .hero{
   position:relative;
@@ -130,6 +140,28 @@
   display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center;
 }
 @media (max-width:960px){ .marketing-page .hero .container{grid-template-columns:1fr;} }
+
+/* ---------- FLOATING BIRDS ---------- */
+.marketing-page .float-birds{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0;}
+.marketing-page .float-bird{
+  position:absolute;
+  background-image:url('/assets/logo-bird-white.png');
+  background-size:contain;
+  background-repeat:no-repeat;
+  background-position:center;
+  animation-name:bird-roam;
+  animation-timing-function:ease-in-out;
+  animation-iteration-count:infinite;
+  animation-direction:alternate;
+}
+@keyframes bird-roam{
+  0%{ transform:translate(0, 0) rotate(var(--bird-rotate, 0deg)); }
+  50%{ transform:translate(calc(var(--bird-range, 80px) * .5), -10px) rotate(var(--bird-rotate, 0deg)); }
+  100%{ transform:translate(var(--bird-range, 80px), 0) rotate(var(--bird-rotate, 0deg)); }
+}
+@media (prefers-reduced-motion: reduce){
+  .marketing-page .float-bird{animation:none;}
+}
 
 .marketing-page .hero h1{color:#fff; font-size:clamp(36px,5vw,56px); line-height:1.12; margin:20px 0 22px;}
 .marketing-page .hero h1 em{
@@ -283,10 +315,10 @@
 .marketing-page .feature p{color:var(--text-muted); font-size:14px;}
 
 /* ---------- FORM ---------- */
-.marketing-page .signup{background:linear-gradient(160deg, var(--navy-900), var(--navy-800)); color:#fff; position:relative; overflow:hidden;}
+.marketing-page .signup{background:linear-gradient(180deg, var(--navy-800), var(--navy-900)); color:#fff; position:relative; overflow:hidden;}
 .marketing-page .signup::before{
   content:""; position:absolute; inset:0;
-  background:radial-gradient(700px 400px at 85% 20%, rgba(47,124,246,.25), transparent 60%);
+  background:radial-gradient(700px 400px at 85% 65%, rgba(47,124,246,.25), transparent 60%);
   pointer-events:none;
 }
 .marketing-page .signup-wrap{position:relative; z-index:1; display:grid; grid-template-columns:1.1fr 1fr; gap:56px; align-items:center;}
@@ -298,8 +330,8 @@
 .marketing-page .signup-points svg{flex-shrink:0; margin-top:2px; color:var(--amber-400);}
 
 .marketing-page .waitlist-stats{display:flex; flex-wrap:wrap; gap:28px 36px; margin:-6px 0 26px; padding-bottom:22px; border-bottom:1px solid rgba(255,255,255,.12);}
-.marketing-page .waitlist-stat-value{font-family:var(--font-serif); font-size:22px; font-weight:800; color:#fff; font-variant-numeric:tabular-nums; letter-spacing:.01em;}
-.marketing-page .waitlist-stat-label{margin-top:3px; font-size:12px; color:#8ea3c2; text-transform:uppercase; letter-spacing:.05em;}
+.marketing-page .waitlist-stat-value{font-family:var(--font-serif); font-size:44px; font-weight:800; color:var(--amber-400); font-variant-numeric:tabular-nums; letter-spacing:.01em; line-height:1.1;}
+.marketing-page .waitlist-stat-label{margin-top:4px; font-size:13px; color:#8ea3c2; text-transform:uppercase; letter-spacing:.06em; font-weight:600;}
 
 .marketing-page .form-card{background:#fff; color:var(--text-dark); border-radius:var(--radius-lg); padding:32px; box-shadow:var(--shadow-lg);}
 .marketing-page .form-card h3{font-size:20px; margin-bottom:6px; font-family:var(--font-serif);}

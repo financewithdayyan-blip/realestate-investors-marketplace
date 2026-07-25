@@ -9,7 +9,7 @@ const WAITLIST_ENDPOINT = SUPABASE_URL + '/rest/v1/waitlist_signups';
 const WAITLIST_COUNT_ENDPOINT = SUPABASE_URL + '/rest/v1/rpc/get_waitlist_count';
 // Real signups start counting from a baseline so the counter reads as an
 // already-active waitlist rather than starting at zero.
-const WAITLIST_BASE_COUNT = 153;
+const WAITLIST_BASE_COUNT = 168;
 const LAUNCH_DATE = new Date('2027-01-01T00:00:00');
 
 const DEFAULT_CHIPS = ['What deal types do you offer?', 'Is it free to join?', 'When do you launch?'];
@@ -98,6 +98,65 @@ function matchReply(raw: string): { reply: string; chips: string[] } {
 }
 
 type ChatMsg = { text: string; who: 'user' | 'bot' };
+
+type BirdSpot = {
+  top: string;
+  left: string;
+  size: number;
+  opacity: number;
+  rotate: number;
+  delay: number;
+  duration: number;
+  // How far (px) the bird roams horizontally — animation direction is
+  // "alternate", so it glides right to `left + range`, then smoothly back.
+  range: number;
+};
+
+// Scattered across the hero's negative space (avoids the copy block on the
+// left and the floating deal-card stack on the right) and the signup
+// section's dark left column (avoids the white form card, where a white
+// silhouette would just vanish). Left positions are biased away from the
+// right edge since each bird also roams rightward from its start point.
+const HERO_BIRDS: BirdSpot[] = [
+  { top: '8%', left: '38%', size: 22, opacity: 0.14, rotate: -12, delay: 0, duration: 11, range: 110 },
+  { top: '68%', left: '32%', size: 16, opacity: 0.1, rotate: 8, delay: 1.4, duration: 13, range: 90 },
+  { top: '20%', left: '78%', size: 18, opacity: 0.12, rotate: -20, delay: 0.6, duration: 10, range: 130 },
+  { top: '78%', left: '4%', size: 26, opacity: 0.09, rotate: 15, delay: 2.1, duration: 14, range: 150 },
+  { top: '40%', left: '0%', size: 14, opacity: 0.1, rotate: -6, delay: 0.9, duration: 12, range: 70 },
+];
+
+const SIGNUP_BIRDS: BirdSpot[] = [
+  { top: '10%', left: '10%', size: 18, opacity: 0.1, rotate: 10, delay: 0.3, duration: 12, range: 100 },
+  { top: '55%', left: '2%', size: 24, opacity: 0.08, rotate: -14, delay: 1.8, duration: 14, range: 80 },
+  { top: '85%', left: '14%', size: 16, opacity: 0.11, rotate: 6, delay: 1, duration: 10, range: 120 },
+  { top: '30%', left: '30%', size: 14, opacity: 0.09, rotate: -8, delay: 2.4, duration: 13, range: 70 },
+];
+
+function FloatingBirds({ spots }: { spots: BirdSpot[] }) {
+  return (
+    <div className="float-birds" aria-hidden="true">
+      {spots.map((s, i) => (
+        <span
+          key={i}
+          className="float-bird"
+          style={
+            {
+              top: s.top,
+              left: s.left,
+              width: s.size,
+              height: s.size,
+              opacity: s.opacity,
+              animationDelay: `${s.delay}s`,
+              animationDuration: `${s.duration}s`,
+              '--bird-rotate': `${s.rotate}deg`,
+              '--bird-range': `${s.range}px`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
 
 const FAQS = [
   {
@@ -403,9 +462,20 @@ export default function MarketingPage() {
         </div>
       </header>
 
+      <div className="launch-banner">
+        <div className="container launch-banner-inner">
+          <span>🚀 Launching in</span>
+          <span className="launch-banner-countdown">
+            {countdown.days}d {countdown.hours}h {countdown.minutes}m {countdown.seconds}s
+          </span>
+          <a href="#signup" className="launch-banner-cta">Reserve your spot →</a>
+        </div>
+      </div>
+
       <main id="top">
         {/* HERO */}
         <section className="hero">
+          <FloatingBirds spots={HERO_BIRDS} />
           <div className="container">
             <div className="hero-copy">
               <div className="eyebrow"><span className="dot"></span> OFF-MARKET DEAL FLOW</div>
@@ -456,6 +526,7 @@ export default function MarketingPage() {
 
         {/* SIGNUP */}
         <section id="signup" className="signup">
+          <FloatingBirds spots={SIGNUP_BIRDS} />
           <div className="container signup-wrap">
             <div>
               <div className="eyebrow">Founding investor access</div>
@@ -470,12 +541,6 @@ export default function MarketingPage() {
                     {(WAITLIST_BASE_COUNT + (waitlistCount ?? 0)).toLocaleString('en-US')}+
                   </div>
                   <div className="waitlist-stat-label">On the waitlist</div>
-                </div>
-                <div>
-                  <div className="waitlist-stat-value">
-                    {countdown.days}d {countdown.hours}h {countdown.minutes}m {countdown.seconds}s
-                  </div>
-                  <div className="waitlist-stat-label">Until we go live</div>
                 </div>
               </div>
 
