@@ -297,6 +297,10 @@
 .marketing-page .signup-points li{display:flex; gap:10px; align-items:flex-start; color:#d7e0ef; font-size:14.5px;}
 .marketing-page .signup-points svg{flex-shrink:0; margin-top:2px; color:var(--amber-400);}
 
+.marketing-page .waitlist-stats{display:flex; flex-wrap:wrap; gap:28px 36px; margin:-6px 0 26px; padding-bottom:22px; border-bottom:1px solid rgba(255,255,255,.12);}
+.marketing-page .waitlist-stat-value{font-family:var(--font-serif); font-size:22px; font-weight:800; color:#fff; font-variant-numeric:tabular-nums; letter-spacing:.01em;}
+.marketing-page .waitlist-stat-label{margin-top:3px; font-size:12px; color:#8ea3c2; text-transform:uppercase; letter-spacing:.05em;}
+
 .marketing-page .form-card{background:#fff; color:var(--text-dark); border-radius:var(--radius-lg); padding:32px; box-shadow:var(--shadow-lg);}
 .marketing-page .form-card h3{font-size:20px; margin-bottom:6px; font-family:var(--font-serif);}
 .marketing-page .form-card .form-sub{color:var(--text-muted); font-size:14px; margin-bottom:22px;}

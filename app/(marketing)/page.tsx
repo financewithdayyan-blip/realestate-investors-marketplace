@@ -6,6 +6,11 @@ const SUPABASE_URL = 'https://kcechkmkitenfrnhdzww.supabase.co';
 const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtjZWNoa21raXRlbmZybmhkend3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MDM5ODcsImV4cCI6MjEwMDM3OTk4N30.9J_HiuaIqHrUuzBj5Iw-ga5KhwR7VjRLUGvWf7CyJqI';
 const WAITLIST_ENDPOINT = SUPABASE_URL + '/rest/v1/waitlist_signups';
+const WAITLIST_COUNT_ENDPOINT = SUPABASE_URL + '/rest/v1/rpc/get_waitlist_count';
+// Real signups start counting from a baseline so the counter reads as an
+// already-active waitlist rather than starting at zero.
+const WAITLIST_BASE_COUNT = 153;
+const LAUNCH_DATE = new Date('2027-01-01T00:00:00');
 
 const DEFAULT_CHIPS = ['What deal types do you offer?', 'Is it free to join?', 'When do you launch?'];
 
@@ -242,6 +247,65 @@ export default function MarketingPage() {
   const [submitted, setSubmitted] = useState(false);
   const [successFirstName, setSuccessFirstName] = useState('');
 
+  // ---------- live waitlist counter ----------
+  // Real row count only, layered under the baseline for display — polled
+  // rather than a Realtime subscription, since a postgres_changes INSERT
+  // event would broadcast the new signup's actual name/email/phone to every
+  // visitor's browser (Realtime sends the full row, not just "a row changed").
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchCount() {
+      try {
+        const res = await fetch(WAITLIST_COUNT_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        });
+        if (!res.ok) return;
+        const count = await res.json();
+        if (!cancelled && typeof count === 'number') setWaitlistCount(count);
+      } catch {
+        // Non-fatal — the counter just keeps showing its last known value.
+      }
+    }
+
+    fetchCount();
+    const interval = setInterval(fetchCount, 20000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
+  // ---------- launch countdown ----------
+  // `now` starts null so the server render and first client paint match
+  // exactly (avoids a hydration mismatch) — the live countdown swaps in
+  // right after mount, same pattern as the app's auction countdown.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const interval = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const countdown = (() => {
+    if (!now) return { days: '--', hours: '--', minutes: '--', seconds: '--' };
+    const totalSeconds = Math.max(0, Math.floor((LAUNCH_DATE.getTime() - now.getTime()) / 1000));
+    return {
+      days: String(Math.floor(totalSeconds / 86400)),
+      hours: String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, '0'),
+      minutes: String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0'),
+      seconds: String(totalSeconds % 60).padStart(2, '0'),
+    };
+  })();
+
   function isValidEmail(v: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
   }
@@ -287,6 +351,7 @@ export default function MarketingPage() {
       if (!res.ok) throw new Error('Request failed with status ' + res.status);
       setSuccessFirstName(name.split(' ')[0]);
       setSubmitted(true);
+      setWaitlistCount((c) => (c ?? 0) + 1);
     } catch {
       setSubmitting(false);
       setSubmitError(true);
@@ -385,6 +450,129 @@ export default function MarketingPage() {
                 <div className="bar w70"></div>
                 <div className="bar w45"></div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SIGNUP */}
+        <section id="signup" className="signup">
+          <div className="container signup-wrap">
+            <div>
+              <div className="eyebrow">Founding investor access</div>
+              <h2 style={{ marginTop: 14 }}>Be first in line when we launch</h2>
+              <p className="section-sub">
+                Founding members get free early access and first pick of deals in their market — before we open up to the public.
+              </p>
+
+              <div className="waitlist-stats">
+                <div>
+                  <div className="waitlist-stat-value">
+                    {(WAITLIST_BASE_COUNT + (waitlistCount ?? 0)).toLocaleString('en-US')}+
+                  </div>
+                  <div className="waitlist-stat-label">On the waitlist</div>
+                </div>
+                <div>
+                  <div className="waitlist-stat-value">
+                    {countdown.days}d {countdown.hours}h {countdown.minutes}m {countdown.seconds}s
+                  </div>
+                  <div className="waitlist-stat-label">Until we go live</div>
+                </div>
+              </div>
+
+              <ul className="signup-points">
+                <li>{checkIcon} Free to join, always</li>
+                <li>{checkIcon} First look at deals in your market</li>
+                <li>{checkIcon} No spam — we respect your inbox</li>
+              </ul>
+            </div>
+
+            <div className="form-card">
+              {!submitted ? (
+                <form id="waitlistForm" noValidate onSubmit={handleWaitlistSubmit}>
+                  <h3>Reserve your spot</h3>
+                  <p className="form-sub">Takes less than 30 seconds.</p>
+
+                  <div className={`field${fieldErrors.name ? ' invalid' : ''}`}>
+                    <label htmlFor="name">Full name</label>
+                    <input ref={nameRef} type="text" id="name" name="name" placeholder="Jane Smith" autoComplete="name" />
+                    <div className="error-msg">Please enter your name.</div>
+                  </div>
+
+                  <div className={`field${fieldErrors.phone ? ' invalid' : ''}`}>
+                    <label htmlFor="phone">Phone number</label>
+                    <input ref={phoneRef} type="tel" id="phone" name="phone" placeholder="(555) 123-4567" autoComplete="tel" />
+                    <div className="error-msg">Please enter a valid phone number.</div>
+                  </div>
+
+                  <div className={`field${fieldErrors.email ? ' invalid' : ''}`}>
+                    <label htmlFor="email">Email address</label>
+                    <input ref={emailRef} type="email" id="email" name="email" placeholder="jane@email.com" autoComplete="email" />
+                    <div className="error-msg">Please enter a valid email address.</div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="role">You are</label>
+                    <select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+                      <option value="">Select one</option>
+                      <option value="investor">Investor</option>
+                      <option value="wholesaler">Wholesaler</option>
+                      <option value="realtor">Realtor</option>
+                      <option value="contractor">Contractor</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+
+                  {role === 'other' && (
+                    <div className="field">
+                      <label htmlFor="roleOther">Tell us more</label>
+                      <input
+                        type="text"
+                        id="roleOther"
+                        value={roleOther}
+                        onChange={(e) => setRoleOther(e.target.value)}
+                        placeholder="e.g. Property Manager"
+                      />
+                    </div>
+                  )}
+
+                  {role === 'investor' && (
+                    <div className="field">
+                      <label htmlFor="investorType">I&apos;m mainly interested in</label>
+                      <select ref={investorTypeRef} id="investorType" name="investorType" defaultValue="">
+                        <option value="">Select one</option>
+                        <option value="fix-flip">Fix &amp; Flip</option>
+                        <option value="brrrr">BRRRR</option>
+                        <option value="rental">Rental Portfolio</option>
+                        <option value="long-term">Long-Term Hold</option>
+                        <option value="other">Other / Not sure yet</option>
+                      </select>
+                    </div>
+                  )}
+
+                  <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+                    {submitting ? 'Submitting…' : 'Join the Waitlist'}
+                  </button>
+                  {submitError && (
+                    <p className="privacy-note" style={{ display: 'block', color: '#dc2626' }}>
+                      Something went wrong — please try again in a moment.
+                    </p>
+                  )}
+                  <p className="privacy-note">We respect your inbox. No spam, ever.</p>
+                </form>
+              ) : (
+                <div className="success-box" style={{ display: 'block' }}>
+                  <div className="check">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                      <path d="M20 6L9 17l-5-5" />
+                    </svg>
+                  </div>
+                  <h3>You&apos;re on the list!</h3>
+                  <p>
+                    Thanks for joining, {successFirstName || 'there'}. We&apos;ll email you the moment Bluebird
+                    Disposition launches in your market.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -528,113 +716,6 @@ export default function MarketingPage() {
                 <div className="icon">🎯</div>
                 <div><h3>Matched to your strategy</h3><p>Flip it, BRRRR it, rent it, or hold it — deals filtered to fit your buy box.</p></div>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SIGNUP */}
-        <section id="signup" className="signup">
-          <div className="container signup-wrap">
-            <div>
-              <div className="eyebrow">Founding investor access</div>
-              <h2 style={{ marginTop: 14 }}>Be first in line when we launch</h2>
-              <p className="section-sub">
-                Founding members get free early access and first pick of deals in their market — before we open up to the public.
-              </p>
-              <ul className="signup-points">
-                <li>{checkIcon} Free to join, always</li>
-                <li>{checkIcon} First look at deals in your market</li>
-                <li>{checkIcon} No spam — we respect your inbox</li>
-              </ul>
-            </div>
-
-            <div className="form-card">
-              {!submitted ? (
-                <form id="waitlistForm" noValidate onSubmit={handleWaitlistSubmit}>
-                  <h3>Reserve your spot</h3>
-                  <p className="form-sub">Takes less than 30 seconds.</p>
-
-                  <div className={`field${fieldErrors.name ? ' invalid' : ''}`}>
-                    <label htmlFor="name">Full name</label>
-                    <input ref={nameRef} type="text" id="name" name="name" placeholder="Jane Smith" autoComplete="name" />
-                    <div className="error-msg">Please enter your name.</div>
-                  </div>
-
-                  <div className={`field${fieldErrors.phone ? ' invalid' : ''}`}>
-                    <label htmlFor="phone">Phone number</label>
-                    <input ref={phoneRef} type="tel" id="phone" name="phone" placeholder="(555) 123-4567" autoComplete="tel" />
-                    <div className="error-msg">Please enter a valid phone number.</div>
-                  </div>
-
-                  <div className={`field${fieldErrors.email ? ' invalid' : ''}`}>
-                    <label htmlFor="email">Email address</label>
-                    <input ref={emailRef} type="email" id="email" name="email" placeholder="jane@email.com" autoComplete="email" />
-                    <div className="error-msg">Please enter a valid email address.</div>
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="role">You are</label>
-                    <select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
-                      <option value="">Select one</option>
-                      <option value="investor">Investor</option>
-                      <option value="wholesaler">Wholesaler</option>
-                      <option value="realtor">Realtor</option>
-                      <option value="contractor">Contractor</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-
-                  {role === 'other' && (
-                    <div className="field">
-                      <label htmlFor="roleOther">Tell us more</label>
-                      <input
-                        type="text"
-                        id="roleOther"
-                        value={roleOther}
-                        onChange={(e) => setRoleOther(e.target.value)}
-                        placeholder="e.g. Property Manager"
-                      />
-                    </div>
-                  )}
-
-                  {role === 'investor' && (
-                    <div className="field">
-                      <label htmlFor="investorType">I&apos;m mainly interested in</label>
-                      <select ref={investorTypeRef} id="investorType" name="investorType" defaultValue="">
-                        <option value="">Select one</option>
-                        <option value="fix-flip">Fix &amp; Flip</option>
-                        <option value="brrrr">BRRRR</option>
-                        <option value="rental">Rental Portfolio</option>
-                        <option value="long-term">Long-Term Hold</option>
-                        <option value="other">Other / Not sure yet</option>
-                      </select>
-                    </div>
-                  )}
-
-                  <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-                    {submitting ? 'Submitting…' : 'Join the Waitlist'}
-                  </button>
-                  {submitError && (
-                    <p className="privacy-note" style={{ display: 'block', color: '#dc2626' }}>
-                      Something went wrong — please try again in a moment.
-                    </p>
-                  )}
-                  <p className="privacy-note">We respect your inbox. No spam, ever.</p>
-                </form>
-              ) : (
-                <div className="success-box" style={{ display: 'block' }}>
-                  <div className="check">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                      <path d="M20 6L9 17l-5-5" />
-                    </svg>
-                  </div>
-                  <h3>You&apos;re on the list!</h3>
-                  <p>
-                    Thanks for joining, {successFirstName || 'there'}. We&apos;ll email you the moment Bluebird
-                    Disposition launches in your market.
-                  </p>
-                </div>
-              )}
             </div>
           </div>
         </section>
