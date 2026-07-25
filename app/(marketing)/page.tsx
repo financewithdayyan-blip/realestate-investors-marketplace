@@ -234,6 +234,8 @@ export default function MarketingPage() {
   const phoneRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const investorTypeRef = useRef<HTMLSelectElement>(null);
+  const [role, setRole] = useState('');
+  const [roleOther, setRoleOther] = useState('');
   const [fieldErrors, setFieldErrors] = useState({ name: false, phone: false, email: false });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
@@ -277,6 +279,8 @@ export default function MarketingPage() {
           name,
           phone,
           email,
+          role: role || '',
+          role_other: role === 'other' ? roleOther.trim() : '',
           investor_type: investorTypeRef.current?.value || '',
         }),
       });
@@ -569,16 +573,43 @@ export default function MarketingPage() {
                   </div>
 
                   <div className="field">
-                    <label htmlFor="investorType">I&apos;m mainly interested in</label>
-                    <select ref={investorTypeRef} id="investorType" name="investorType" defaultValue="">
+                    <label htmlFor="role">You are</label>
+                    <select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
                       <option value="">Select one</option>
-                      <option value="fix-flip">Fix &amp; Flip</option>
-                      <option value="brrrr">BRRRR</option>
-                      <option value="rental">Rental Portfolio</option>
-                      <option value="long-term">Long-Term Hold</option>
-                      <option value="other">Other / Not sure yet</option>
+                      <option value="investor">Investor</option>
+                      <option value="wholesaler">Wholesaler</option>
+                      <option value="realtor">Realtor</option>
+                      <option value="contractor">Contractor</option>
+                      <option value="other">Other</option>
                     </select>
                   </div>
+
+                  {role === 'other' && (
+                    <div className="field">
+                      <label htmlFor="roleOther">Tell us more</label>
+                      <input
+                        type="text"
+                        id="roleOther"
+                        value={roleOther}
+                        onChange={(e) => setRoleOther(e.target.value)}
+                        placeholder="e.g. Property Manager"
+                      />
+                    </div>
+                  )}
+
+                  {role === 'investor' && (
+                    <div className="field">
+                      <label htmlFor="investorType">I&apos;m mainly interested in</label>
+                      <select ref={investorTypeRef} id="investorType" name="investorType" defaultValue="">
+                        <option value="">Select one</option>
+                        <option value="fix-flip">Fix &amp; Flip</option>
+                        <option value="brrrr">BRRRR</option>
+                        <option value="rental">Rental Portfolio</option>
+                        <option value="long-term">Long-Term Hold</option>
+                        <option value="other">Other / Not sure yet</option>
+                      </select>
+                    </div>
+                  )}
 
                   <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
                     {submitting ? 'Submitting…' : 'Join the Waitlist'}

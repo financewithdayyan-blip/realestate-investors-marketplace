@@ -1,6 +1,6 @@
-type Rating = 'Good Deal' | 'Fair Deal' | 'Poor Deal' | 'Not Enough Data';
+import { rateDeal, type DealRating } from '@/lib/deal-rating';
 
-const RATING_STYLES: Record<Rating, { color: string; pct: number }> = {
+const RATING_STYLES: Record<DealRating, { color: string; pct: number }> = {
   'Good Deal': { color: 'text-green-700', pct: 88 },
   'Fair Deal': { color: 'text-amber-700', pct: 55 },
   'Poor Deal': { color: 'text-red-700', pct: 20 },
@@ -16,30 +16,6 @@ function arcPath(r: number) {
   const p0 = arcPoint(0, r);
   const p1 = arcPoint(1, r);
   return `M${p0.x},${p0.y} A${r},${r} 0 0,1 ${p1.x},${p1.y}`;
-}
-
-function rateDeal(
-  price: number | null,
-  arv: number | null,
-  repairEstimate: number | null
-): { rating: Rating; equityPct: number | null; reason: string } {
-  if (!arv) {
-    return { rating: 'Not Enough Data', equityPct: null, reason: 'No ARV provided for this listing yet.' };
-  }
-  if (price == null) {
-    return { rating: 'Not Enough Data', equityPct: null, reason: 'No bids yet to evaluate against ARV.' };
-  }
-
-  const repairs = repairEstimate ? Number(repairEstimate) : 0;
-  const equityPct = ((Number(arv) - price - repairs) / Number(arv)) * 100;
-
-  if (equityPct >= 25) {
-    return { rating: 'Good Deal', equityPct, reason: 'Strong spread between all-in cost and ARV.' };
-  }
-  if (equityPct >= 10) {
-    return { rating: 'Fair Deal', equityPct, reason: 'Moderate spread — margin for error is thinner.' };
-  }
-  return { rating: 'Poor Deal', equityPct, reason: 'Thin or negative spread between all-in cost and ARV.' };
 }
 
 export default function DealMeter({

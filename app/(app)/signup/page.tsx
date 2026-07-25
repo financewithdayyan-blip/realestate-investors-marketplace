@@ -1,147 +1,21 @@
-'use client';
-
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
 
 export default function SignupPage() {
-  const router = useRouter();
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [investorType, setInvestorType] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [confirmationSent, setConfirmationSent] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-
-    const supabase = createClient();
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName, phone, investor_type: investorType },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-
-    if (signUpError) {
-      setError(signUpError.message);
-      setSubmitting(false);
-      return;
-    }
-
-    // If email confirmation is required, there's no session yet.
-    if (!data.session) {
-      setConfirmationSent(true);
-      setSubmitting(false);
-      return;
-    }
-
-    router.push('/listings');
-    router.refresh();
-  }
-
-  if (confirmationSent) {
-    return (
-      <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center">
-        <h1 className="text-xl font-semibold">Check your email</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          We sent a confirmation link to <strong>{email}</strong>. Click it, then come back and log in.
-        </p>
-        <Link href="/login" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
-          Go to login →
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8">
-      <h1 className="text-xl font-semibold">Create your investor account</h1>
-      <p className="mt-1 text-sm text-slate-600">Sign up to browse listings and submit offers.</p>
-
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Full name</label>
-          <input
-            type="text"
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Phone number</label>
-          <input
-            type="tel"
-            required
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Email</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Password</label>
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">I&apos;m mainly interested in</label>
-          <select
-            value={investorType}
-            onChange={(e) => setInvestorType(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          >
-            <option value="">Select one</option>
-            <option value="fix-flip">Fix &amp; Flip</option>
-            <option value="brrrr">BRRRR</option>
-            <option value="rental">Rental Portfolio</option>
-            <option value="long-term">Long-Term Hold</option>
-            <option value="other">Other / Not sure yet</option>
-          </select>
-        </div>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {submitting ? 'Creating account…' : 'Sign up'}
-        </button>
-      </form>
-
-      <p className="mt-4 text-center text-sm text-slate-600">
-        Already have an account?{' '}
-        <Link href="/login" className="font-medium text-blue-600 hover:underline">
-          Log in
-        </Link>
+    <div className="mx-auto my-12 max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-6 w-6">
+          <rect x="4" y="8.5" width="12" height="8" rx="1.8" />
+          <path strokeLinecap="round" d="M6.5 8.5V6a3.5 3.5 0 017 0v2.5" />
+        </svg>
+      </div>
+      <h1 className="mt-4 text-xl font-semibold text-slate-900">Invitation only</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Bluebird Disposition is currently invite-only. Accounts are created by an admin — reach out if you should have access.
       </p>
+      <Link href="/login" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
+        ← Back to login
+      </Link>
     </div>
   );
 }

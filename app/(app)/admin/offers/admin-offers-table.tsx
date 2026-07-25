@@ -1,16 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { rateDeal, type DealRating } from '@/lib/deal-rating';
 import { FUNDING_TYPE_LABELS, type FundingType, type OfferStatus } from '@/lib/types';
 import OfferStatusButtons from './status-buttons';
 
-export type OfferRow = {
+export type RawOfferRow = {
   id: string;
+  listing_id: string;
   amount: number;
   message: string | null;
   status: OfferStatus;
   created_at: string;
-  listings: { address_line: string; city: string; state: string } | null;
+  listings: { address_line: string; city: string; state: string; price: number; arv: number | null; repair_estimate: number | null } | null;
   profiles: {
     full_name: string | null;
     phone: string | null;
@@ -18,6 +20,15 @@ export type OfferRow = {
     funding_type: FundingType | null;
     has_proof_of_funds: boolean;
   } | null;
+};
+
+export type OfferRow = RawOfferRow & { previousBid: number | null };
+
+const RATING_PILL_STYLES: Record<DealRating, string> = {
+  'Good Deal': 'bg-green-100 text-green-700',
+  'Fair Deal': 'bg-amber-100 text-amber-700',
+  'Poor Deal': 'bg-red-100 text-red-700',
+  'Not Enough Data': 'bg-slate-100 text-slate-500',
 };
 
 const STATUS_TABS: { key: OfferStatus | 'all'; label: string }[] = [
@@ -125,7 +136,19 @@ export default function AdminOffersTable({ offers }: { offers: OfferRow[] }) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-semibold text-slate-900">${Number(offer.amount).toLocaleString()}</div>
-                  {offer.message && <div className="max-w-xs truncate text-slate-500">{offer.message}</div>}
+                  <div className="mt-0.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500">
+                    {offer.listings?.price != null && <span>Asking ${Number(offer.listings.price).toLocaleString()}</span>}
+                    <span>{offer.previousBid != null ? `Prev bid $${offer.previousBid.toLocaleString()}` : 'First bid'}</span>
+                  </div>
+                  {(() => {
+                    const { rating } = rateDeal(Number(offer.amount), offer.listings?.arv ?? null, offer.listings?.repair_estimate ?? null);
+                    return (
+                      <span className={`mt-1 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold ${RATING_PILL_STYLES[rating]}`}>
+                        {rating}
+                      </span>
+                    );
+                  })()}
+                  {offer.message && <div className="mt-1 max-w-xs truncate text-slate-500">{offer.message}</div>}
                 </td>
                 <td className="px-4 py-3">
                   <span
