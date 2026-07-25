@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Bluebird Disposition",
   description: "Bluebird Disposition",
+  verification: {
+    google: "byAE9E2x4Ewro7wiUa4Khc2HtCVMZvwzgN2vLzGoq2I",
+  },
 };
 
 export default function RootLayout({
